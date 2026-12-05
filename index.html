@@ -91,14 +91,6 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#120a16;border
 .ana .row b{font-weight:400;color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ana .row .t{grid-column:1/-1;height:6px;background:#120a16;border-radius:4px;overflow:hidden;margin-top:-2px}.ana .row .t i{display:block;height:100%;background:var(--ng)}
 .ana .row .v{text-align:right;font-family:"Inter Tight";white-space:nowrap}
-.ana button{width:100%;margin-top:10px}
-.aview h3:first-of-type{margin-top:18px}
-.atbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
-.atbl td,.atbl th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.atbl .r{text-align:right;font-family:"Inter Tight";white-space:nowrap}
-.atbl button{min-height:36px;padding:0 10px;font-size:13px;white-space:nowrap}
-.kpi{display:flex;flex-wrap:wrap;gap:10px 28px;margin:12px 0 6px}
-.kpi div{font-size:13px;color:var(--mut)}.kpi span{display:block;font-family:"Inter Tight";font-size:28px;color:var(--ink)}
 .dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}.dots i{width:12px;height:12px;border-radius:3px;background:var(--line)}.dots i.o{background:var(--ok)}.dots i.x{background:var(--ng)}.dots i.c{outline:2px solid var(--ink)}
 </style>
 <main class="band"><div class="wrap main">
@@ -255,38 +247,7 @@ function anaPanel(){
   if(!a.n){el.innerHTML='<h4>不正解の分析</h4><p class="hint" style="margin:0">解答すると、ここに苦手な範囲が表示されます。</p>';return}
   const top=a.weak.slice(0,3);
   el.innerHTML=`<h4>不正解の分析</h4><p class="hint" style="margin:0 0 6px">これまで ${a.n}回解答・不正解 ${a.x}回（誤答率 ${pct(a.x,a.n)}%）</p>`+
-    (top.length?'<p class="hint" style="margin:0">誤答率の高い範囲</p>'+top.map(w=>`<div class="row"><b title="${esc(w.k+' '+(NAMES[w.k]||''))}">${esc(w.k)} ${esc(NAMES[w.k]||'')}</b><span class="v">${pct(w.x,w.n)}%</span><span class="t"><i style="width:${pct(w.x,w.n)}%"></i></span></div>`).join(''):'<p class="hint">まだ不正解はありません。</p>')+
-    '<button id="btnAna">不正解の分析を詳しく見る</button>';
-  $('btnAna').onclick=showAnalysis;
-}
-function showAnalysis(){
-  VIEW='ana';const a=stats();
-  const topicRows=Object.keys(TOPICS).map(k=>{const v=a.byE[k]||[0,0];const p=pct(v[0]-v[1],v[0]);
-    return `<div class="bar"><span>${esc(TOPICS[k])}</span><span class="t"><i style="width:${v[0]?p:0}%;background:${p>=70?'var(--ok)':p>=50?'var(--dusk)':'var(--ng)'}"></i></span><span class="v">${v[0]?p+'%':'未解答'}${v[0]?`（${v[0]-v[1]}/${v[0]}）`:''}</span></div>`}).join('');
-  const weakRows=a.weak.slice(0,10).map(w=>`<tr><td>${esc(w.k)} ${esc(NAMES[w.k]||'')}</td><td class="r">${pct(w.x,w.n)}%</td><td class="r">${w.x}/${w.n}</td><td><button data-s="${esc(w.k)}">この範囲を練習</button></td></tr>`).join('');
-  const qRows=a.qs.slice(0,10).map(({q,n,x})=>{const ans=q.in?'`'+q.in[0]+'`':q.a.map(k=>q.o[k]).join(' ／ ');
-    return `<tr><td><div class="hint">${esc(q.s)} ${esc(NAMES[q.s]||'')}${q.in?'・記述':''}</div>${C(q.q)}<div class="hint" style="color:var(--ok)">正解：${C(ans)}</div></td><td class="r">${x}/${n}回</td></tr>`}).join('');
-  const fs=a.byF,sel=fs.sel,inp=fs.in;
-  $('stage').innerHTML=`<div class="aview"><h2>不正解の分析</h2>
-   <p class="hint">このブラウザに保存された、これまでのすべての解答から集計しています。</p>
-   ${a.n?`<div class="kpi"><div>解答回数<span>${a.n}</span></div><div>不正解<span>${a.x}</span></div><div>正解率<span>${pct(a.n-a.x,a.n)}%</span></div><div>選択問題の正解率<span>${sel[0]?pct(sel[0]-sel[1],sel[0])+'%':'–'}</span></div><div>記述問題の正解率<span>${inp[0]?pct(inp[0]-inp[1],inp[0])+'%':'–'}</span></div></div>
-   <div class="acts" style="justify-content:flex-start;margin:8px 0 0"><button class="pri" id="aWeak">苦手問題を解く</button><button id="aBack">問題に戻る</button><button id="aReset">分析の記録をリセット</button></div>
-   <h3>分野別の正解率</h3><div class="bars">${topicRows}</div>
-   <h3>誤答率の高い範囲</h3>${weakRows?`<table class="atbl"><tr><th>範囲</th><th class="r">誤答率</th><th class="r">不正解/解答</th><th></th></tr>${weakRows}</table>`:'<p class="exp">まだ不正解はありません。</p>'}
-   <h3>よく間違える問題</h3>${qRows?`<table class="atbl"><tr><th>問題</th><th class="r">不正解</th></tr>${qRows}</table>`:'<p class="exp">まだ不正解はありません。</p>'}`
-   :'<p class="exp">まだ解答の記録がありません。問題を解くと、ここに分析が表示されます。</p><div class="acts" style="justify-content:flex-start"><button class="pri" id="aBack">問題に戻る</button></div>'}</div>`;
-  $('aBack').onclick=backToQuiz;
-  const w=$('aWeak');if(w)w.onclick=()=>{VIEW='quiz';$('selMode').value='weak';$('selTopic').value='all';$('selForm').value='all';start()};
-  const r=$('aReset');if(r)r.onclick=()=>{if(r.dataset.c){store.st={};store.w={};save();showAnalysis();board()}else{r.dataset.c=1;r.textContent='もう一度押すとリセット'}};
-  document.querySelectorAll('.atbl button[data-s]').forEach(b=>b.onclick=()=>{VIEW='quiz';const k=b.dataset.s;run(shuffle(BANK.filter(q=>q.s===k)),k+' '+(NAMES[k]||''))});
-  $('stage').scrollIntoView({block:'start'});
-}
-function backToQuiz(){
-  VIEW='quiz';
-  if(!S)return start();
-  if(S.done)return result(true);
-  if(S.ans)S.i++;
-  render();
+    (top.length?'<p class="hint" style="margin:0">誤答率の高い範囲</p>'+top.map(w=>`<div class="row"><b title="${esc(w.k+' '+(NAMES[w.k]||''))}">${esc(w.k)} ${esc(NAMES[w.k]||'')}</b><span class="v">${pct(w.x,w.n)}%</span><span class="t"><i style="width:${pct(w.x,w.n)}%"></i></span></div>`).join(''):'<p class="hint">まだ不正解はありません。</p>');
 }
 function openReport(b){
   $('repArea').innerHTML=`<div class="rep"><label class="hint" for="repTxt">どこがおかしいか（例：選択肢2も正解では？）</label><textarea id="repTxt"></textarea><div><button class="pri" id="repSave">報告を保存</button></div></div>`;
