@@ -131,6 +131,7 @@ h3{font-size:18px;margin-top:26px}
 <script>
 {
 const NAMES={'011.1':'Linuxディストリビューション','011.2':'主要なオープンソースアプリケーション','011.3':'オープンソースとライセンス','011.4':'Linuxの利用とセキュアな使い方','012.1':'コマンドラインの使い方','012.2':'マニュアルと使い方の確認','012.3':'ファイル・ディレクトリ・パス','012.4':'ファイルとディレクトリの管理','013.1':'アーカイブと圧縮','013.2':'リダイレクトと文字列の処理','013.3':'シェルスクリプトの基本','014.1':'インストールと準備','014.2':'ハードウェアとデバイス','014.3':'プロセスとログ','014.4':'ネットワーク設定','015.1':'リモートログインと権限の昇格','015.2':'ユーザーとグループの管理','015.3':'パーミッションと所有者','015.4':'特別なディレクトリとファイル'};
+const WEIGHT={'011.1':2,'011.2':2,'011.3':1,'011.4':2,'012.1':3,'012.2':2,'012.3':2,'012.4':2,'013.1':2,'013.2':3,'013.3':4,'014.1':1,'014.2':2,'014.3':3,'014.4':2,'015.1':2,'015.2':2,'015.3':2,'015.4':1};
 const TOPICS={'011':'011 Linux OSとオープンソース','012':'012 コマンドラインの基本','013':'013 データの処理','014':'014 システム管理の基本','015':'015 セキュリティとパーミッション'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -147,13 +148,15 @@ function topicOpts(){
   $('selTopic').innerHTML='<option value="all">すべての分野</option>'+Object.keys(TOPICS).map(k=>`<option value="${k}">${esc(TOPICS[k])}</option>`).join('');
 }
 function pickWeighted(pool,n){
-  // 出題範囲の配分を保ったまま n 問を抽出（各範囲から比例して選ぶ）
+  // 公式の重要度（WEIGHT）に比例して各出題範囲から n 問を抽出する。
+  // 問題数の多い範囲（追加問題のある015など）に偏らないよう、収録数ではなく重要度で配分する
   const g={};pool.forEach(q=>(g[q.s]=g[q.s]||[]).push(q));
-  const keys=Object.keys(g),tot=pool.length;let out=[];
-  const quota=keys.map(k=>({k,f:g[k].length*n/tot}));
-  quota.forEach(o=>{o.c=Math.floor(o.f);o.r=o.f-o.c});
+  const keys=Object.keys(g),wsum=keys.reduce((a,k)=>a+(WEIGHT[k]||1),0);let out=[];
+  const quota=keys.map(k=>({k,f:(WEIGHT[k]||1)*n/wsum}));
+  quota.forEach(o=>{o.c=Math.min(Math.floor(o.f),g[o.k].length);o.r=o.f-Math.floor(o.f)});
   let rest=n-quota.reduce((a,o)=>a+o.c,0);
-  shuffle(quota).sort((a,b)=>b.r-a.r).forEach(o=>{if(rest>0){o.c++;rest--}});
+  shuffle(quota).sort((a,b)=>b.r-a.r).forEach(o=>{if(rest>0&&o.c<g[o.k].length){o.c++;rest--}});
+  while(rest>0){const o=quota.find(o=>o.c<g[o.k].length);if(!o)break;o.c++;rest--}
   quota.forEach(o=>out=out.concat(shuffle(g[o.k]).slice(0,o.c)));
   return shuffle(out);
 }

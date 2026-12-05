@@ -1,4 +1,4 @@
-"""gen_le.py から questions.json を生成する。
+"""gen_le.py / gen_le_015.py から questions.json を生成する。
 
 使い方（リポジトリのルートで）:
     python3 tools/build.py
@@ -10,7 +10,7 @@ import runpy
 here = pathlib.Path(__file__).resolve().parent
 root = here.parent
 questions = []
-for name in ("gen_le.py",):
+for name in ("gen_le.py", "gen_le_015.py"):
     g = runpy.run_path(str(here / name), run_name="__build__")
     questions += g["Q"]
 
