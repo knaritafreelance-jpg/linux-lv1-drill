@@ -47,7 +47,6 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#120a16;border
     <label>分野<select id="selTopic"><option value="all">すべての分野</option></select></label>
     <label>形式<select id="selForm"><option value="all">選択＋記述</option><option value="in">記述（入力）のみ</option><option value="sel">選択のみ</option></select></label>
     <label>出題<select id="selMode"><option value="10">ランダム10問</option><option value="20" selected>ランダム20問</option><option value="40">模試形式 40問</option><option value="all">全問</option><option value="weak">苦手問題（過去の誤答）</option></select></label>
-    <button class="pri" id="btnStart">この条件で開始</button>
     <button id="btnFocus" title="015 セキュリティとファイルのパーミッションの全問">重点練習：セキュリティとパーミッション</button>
   </div>
 </header>
@@ -265,7 +264,7 @@ document.addEventListener('keydown',e=>{
   if(/^[1-5]$/.test(e.key)&&!S.ans){const b=S.q[S.i];if(b.o&&+e.key<=b.o.length)pick(+e.key-1)}
   else if(e.key==='Enter'&&tg!=='BUTTON'){e.preventDefault();$('go').click()}
 });
-$('btnStart').onclick=start;
+['selTopic','selForm','selMode'].forEach(id=>$(id).addEventListener('change',start));
 $('btnFocus').onclick=()=>{$('selTopic').value='015';$('selForm').value='all';$('selMode').value='all';start()};
 topicOpts();repBox();
 fetch('questions.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
