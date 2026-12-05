@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinuC・LPIC 練習問題</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;600&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かな夜の自習机。集中できる、余計なものがない。
+   IDEA: 試験会場の解答用紙＋右上の採点ボード。
+   PICTURE: 問題カードそのもの。その横に大きな正解率の数字。
+   COLOUR and TYPE: プラムブラック地、白、ローズ、ダスク。Inter Tight 300 の大きな数字 + Noto Sans JP。
+   LAYOUT: 上に細い設定バー、問題カード＋スコア板、結果は分野別バー。 */
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#f6eef7;--mut:#b9a8c4;--card:#241629;--line:#3a2a42;--rose:#ff8fa3;--dusk:#8f7aa8;--ok:#9fe7c9;--ng:#ff8fa3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
+.num{font-family:"Inter Tight",sans-serif;font-weight:300;font-variant-numeric:tabular-nums}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;padding:0 18px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.pri{background:var(--rose);color:#1a0f1f;border-color:var(--rose);font-weight:700}
+.pri:disabled{opacity:.4;cursor:default}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#120a16;border-radius:5px;padding:1px 6px;font-size:.92em;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(26px,4vw,40px);font-weight:700}
+.top p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.cfg{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.cfg label{display:grid;gap:2px;font-size:13px;color:var(--mut)}
+.cfg select{min-height:44px;font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px;max-width:100%}
+</style>
+<header class="band top">
+  <div>
+    <h1>LinuC・LPIC レベル1 練習問題</h1>
+    <p>LinuC Version 10.0 の出題範囲・重要度に合わせた配分。1問ずつ解答 → その場で正誤・解説・正解率。<span id="bankInfo"></span></p>
+  </div>
+  <div class="cfg">
+    <label>試験<select id="selExam"><option value="all">101＋102</option><option value="101">101試験</option><option value="102">102試験</option></select></label>
+    <label>分野<select id="selTopic"><option value="all">すべての分野</option></select></label>
+    <label>出題<select id="selMode"><option value="10">ランダム10問</option><option value="20" selected>ランダム20問</option><option value="60">模試形式 60問</option><option value="all">全問</option><option value="weak">苦手問題（過去の誤答）</option></select></label>
+    <button class="pri" id="btnStart">この条件で開始</button>
+  </div>
+</header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.board{order:-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,34px)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-bottom:12px}
+.tag{border:1px solid var(--dusk);color:#d8cbe6;border-radius:99px;padding:1px 10px}
+.qtext{font-size:clamp(18px,2.2vw,21px);font-weight:700;line-height:1.6;margin:4px 0 18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#1d1122;min-height:52px;width:100%;transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--dusk)}
+.opt .k{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--dusk);font-family:"Inter Tight";font-size:14px}
+.opt.sel{border-color:var(--rose);background:#2d1a30}.opt.sel .k{background:var(--rose);color:#1a0f1f;border-color:var(--rose)}
+.opt.right{border-color:var(--ok);background:#14281f}.opt.right .k{background:var(--ok);color:#10261c;border-color:var(--ok)}
+.opt.wrong{border-color:var(--ng);background:#33141c}
+.opt:disabled{cursor:default}
+.txt{width:100%;min-height:48px;font-size:16px;font-family:ui-monospace,Menlo,Consolas,monospace;background:#120a16;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+.verdict{margin-top:18px;border-radius:12px;padding:14px 16px;border:1px solid}
+.verdict.ok{border-color:var(--ok);background:#13241c}.verdict.ng{border-color:var(--ng);background:#2c121a}
+.verdict b{font-size:18px}.verdict.ok b{color:var(--ok)}.verdict.ng b{color:var(--ng)}
+.exp{margin:6px 0 0;color:#e6dbea}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:20px}
+.hint{font-size:13px;color:var(--mut)}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;padding:0 4px;min-height:44px;font-size:13px}
+.rep{margin-top:12px;display:grid;gap:8px}
+.rep textarea{width:100%;min-height:80px;font-size:16px;background:#120a16;border:1px solid var(--line);border-radius:10px;padding:10px}
+.prog{height:6px;background:#120a16;border-radius:99px;overflow:hidden;margin-bottom:16px}.prog i{display:block;height:100%;background:var(--dusk);transition:width .3s}
+.board{position:sticky;top:16px}
+@media(max-width:860px){.board{position:static}}
+.rate{font-size:clamp(64px,9vw,96px);line-height:1;letter-spacing:-.02em}
+.rate small{font-size:.4em;color:var(--mut)}
+.bl{color:var(--mut);font-size:13px;margin:0 0 6px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.stats div{font-size:13px;color:var(--mut)}.stats span{display:block;font-family:"Inter Tight";font-size:24px;color:var(--ink)}
+.pass{margin-top:14px;font-size:13px;color:var(--mut)}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}.dots i{width:12px;height:12px;border-radius:3px;background:var(--line)}.dots i.o{background:var(--ok)}.dots i.x{background:var(--ng)}.dots i.c{outline:2px solid var(--ink)}
+</style>
+<main class="band"><div class="wrap main">
+  <section class="card" id="stage" aria-live="polite"><p class="hint">問題を読み込んでいます…</p></section>
+  <aside class="card board">
+    <p class="bl">現在の正解率</p>
+    <div class="rate num" id="rate">–<small>%</small></div>
+    <div class="stats">
+      <div>正解<span id="sOk">0</span></div>
+      <div>不正解<span id="sNg">0</span></div>
+      <div>残り<span id="sLeft">0</span></div>
+    </div>
+    <div class="dots" id="dots"></div>
+    <p class="pass">合格の目安：正解率 約65〜75%（公式はスケールスコア500点／200〜800点）。本番は各試験60問・90分。</p>
+  </aside>
+</div></main>
+
+<style>
+.res h2{font-size:clamp(24px,3vw,32px)}
+.big{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin:14px 0 22px}
+.big .rate{font-size:clamp(72px,11vw,120px)}
+.bars{display:grid;gap:10px;margin:8px 0 26px}
+.bar{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr) 5.5em;gap:12px;align-items:center;font-size:14px}
+.bar .t{background:#120a16;border-radius:6px;height:14px;overflow:hidden}.bar .t i{display:block;height:100%;border-radius:6px}
+.bar .v{text-align:right;font-family:"Inter Tight";white-space:nowrap}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 5em}.bar .t{grid-column:1/-1;order:3}}
+.miss{display:grid;gap:12px;margin:10px 0 0;padding:0;list-style:none}
+.miss li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}
+.miss .a{color:var(--ok);margin-top:4px}
+.hist{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.hist td,.hist th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.hist .r{text-align:right;font-family:"Inter Tight";white-space:nowrap}
+h3{font-size:18px;margin-top:26px}
+.foot{font-size:13px;color:var(--mut)}
+.foot a{color:var(--ink)}
+</style>
+
+<footer class="band" style="padding-top:0"><div class="wrap foot">
+  <p>問題はすべてオリジナルの練習問題です（公式問題・過去問ではありません）。出題分野と問題数の配分は、LPI-Japanが公開している <a href="https://linuc.org/range/lv1.pdf">LinuCレベル1 出題範囲（Version 10.0、PDF）</a> の重要度に比例させています。公式の例題や学習教材は <a href="https://linuc.org/">LinuC 公式サイト</a> を参照してください。</p>
+  <p>キー操作：<code>1</code>〜<code>4</code> で選択、<code>Enter</code> で解答／次へ。成績・苦手問題・報告はこのブラウザにだけ保存されます。</p>
+  <p id="repBox"></p>
+</div></footer>
+
+<script>
+{
+const NAMES={'1.01.1':'インストール・起動・停止','1.01.2':'仮想マシン・コンテナ','1.01.3':'ブートプロセスとsystemd','1.01.4':'プロセスの生成・監視・終了','1.01.5':'デスクトップ環境','1.02.1':'所有者とパーミッション','1.02.2':'基本的なファイル管理','1.02.3':'ハードリンクとシンボリックリンク','1.02.4':'ファイルの配置と検索','1.03.1':'コマンドラインの操作','1.03.2':'フィルタによるテキスト処理','1.03.3':'ストリーム・パイプ・リダイレクト','1.03.4':'正規表現による検索','1.03.5':'エディタ（vi）','1.04.1':'aptによるパッケージ管理','1.04.2':'Debianパッケージ管理','1.04.3':'yumによるパッケージ管理','1.04.4':'RPMパッケージ管理','1.05.1':'ハードウェアの基礎','1.05.2':'ディスクとパーティション','1.05.3':'ファイルシステムとマウント','1.06.1':'シェル環境のカスタマイズ','1.06.2':'シェルスクリプト','1.07.1':'インターネットプロトコル','1.07.2':'基本的なネットワーク構成','1.07.3':'ネットワークの問題解決','1.07.4':'クライアント側のDNS設定','1.08.1':'アカウント管理','1.08.2':'ジョブスケジューリング','1.08.3':'ローカライゼーション','1.09.1':'システム時刻','1.09.2':'システムのログ','1.09.3':'メール配送（MTA）','1.10.1':'セキュリティ管理業務','1.10.2':'ホストのセキュリティ','1.10.3':'暗号化によるデータ保護','1.10.4':'クラウドセキュリティ','1.11.1':'オープンソースとライセンス','1.11.2':'コミュニティとエコシステム'};
+const TOPICS={'1.01':'1.01 インストール・仮想マシン・コンテナ','1.02':'1.02 ファイル・ディレクトリ','1.03':'1.03 GNUとUnixのコマンド','1.04':'1.04 リポジトリとパッケージ管理','1.05':'1.05 ハードウェア・ディスク・FS','1.06':'1.06 シェルおよびスクリプト','1.07':'1.07 ネットワークの基礎','1.08':'1.08 システム管理','1.09':'1.09 重要なシステムサービス','1.10':'1.10 セキュリティ','1.11':'1.11 オープンソースの文化'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+const norm=s=>s.normalize('NFKC').trim().replace(/^sudo\s+/,'').replace(/[\s'"]/g,'').replace(/\/+$/,'');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY='linuc-quiz-v2';
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return{h:d.h||[],w:d.w||{},r:d.r||[]}}catch(e){return{h:[],w:{},r:[]}}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+let store=load(),BANK=[],BY={},S=null;
+
+function topicOpts(){
+  const ex=$('selExam').value,cur=$('selTopic').value;
+  const keys=Object.keys(TOPICS).filter(k=>ex==='all'||(ex==='101'?k<'1.06':k>='1.06'));
+  $('selTopic').innerHTML='<option value="all">すべての分野</option>'+keys.map(k=>`<option value="${k}">${esc(TOPICS[k])}</option>`).join('');
+  if(keys.includes(cur))$('selTopic').value=cur;
+}
+function pickWeighted(pool,n){
+  // 出題範囲の配分を保ったまま n 問を抽出（各範囲から比例して選ぶ）
+  const g={};pool.forEach(q=>(g[q.s]=g[q.s]||[]).push(q));
+  const keys=Object.keys(g),tot=pool.length;let out=[];
+  const quota=keys.map(k=>({k,f:g[k].length*n/tot}));
+  quota.forEach(o=>{o.c=Math.floor(o.f);o.r=o.f-o.c});
+  let rest=n-quota.reduce((a,o)=>a+o.c,0);
+  shuffle(quota).sort((a,b)=>b.r-a.r).forEach(o=>{if(rest>0){o.c++;rest--}});
+  quota.forEach(o=>out=out.concat(shuffle(g[o.k]).slice(0,o.c)));
+  return shuffle(out);
+}
+function start(){
+  const ex=$('selExam').value,tp=$('selTopic').value,md=$('selMode').value;
+  let pool=BANK.filter(q=>(ex==='all'||q.e===ex)&&(tp==='all'||q.s.startsWith(tp+'.')));
+  if(md==='weak'){pool=pool.filter(q=>(store.w[q.id]||0)>0);
+    if(!pool.length){S=null;$('stage').innerHTML='<h2>苦手問題はまだありません</h2><p class="exp">通常モードで解くと、間違えた問題がここに溜まります（正解すると減ります）。</p>';board();return}
+    pool=shuffle(pool)}
+  else if(md==='all')pool=shuffle(pool);
+  else pool=pool.length<=+md?shuffle(pool):pickWeighted(pool,+md);
+  const lb=[$('selExam').selectedOptions[0].text,tp==='all'?'':TOPICS[tp],$('selMode').selectedOptions[0].text].filter(Boolean).join('・');
+  run(pool,lb);
+}
+function run(list,label){S={q:list,i:0,res:[],label,done:false};render()}
+
+function board(){
+  const r=S?S.res:[],ok=r.filter(x=>x.ok).length,n=r.length;
+  $('rate').innerHTML=(n?Math.round(ok/n*100):'–')+'<small>%</small>';
+  $('sOk').textContent=ok;$('sNg').textContent=n-ok;$('sLeft').textContent=S?S.q.length-n:0;
+  $('dots').innerHTML=S?S.q.map((q,k)=>`<i class="${k<n?(r[k].ok?'o':'x'):''}${k===S.i&&!S.done?' c':''}"></i>`).join(''):'';
+}
+function render(){
+  if(S.i>=S.q.length)return result();
+  const b=S.q[S.i],multi=b.a&&b.a.length>1;
+  S.sel=new Set();S.ans=false;S.ord=b.o?shuffle(b.o.map((_,k)=>k)):null;
+  const body=b.in?`<input class="txt" id="txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="コマンドを入力" aria-label="解答">`
+    :`<div class="opts" role="group">${S.ord.map((k,p)=>`<button class="opt" data-p="${p}"><span class="k">${p+1}</span><span>${C(b.o[k])}</span></button>`).join('')}</div>`;
+  $('stage').innerHTML=`<div class="prog"><i style="width:${S.i/S.q.length*100}%"></i></div>
+   <div class="meta"><span class="num" style="font-size:15px;color:var(--ink)">問 ${S.i+1} / ${S.q.length}</span><span class="tag">${b.e}試験</span><span class="tag">${esc(b.s)} ${esc(NAMES[b.s]||'')}</span>${b.in?'<span class="tag">記述</span>':multi?`<span class="tag">${b.a.length}つ選択</span>`:''}</div>
+   <p class="qtext">${C(b.q)}</p>${body}<div id="fb"></div>
+   <div class="acts"><span class="hint" id="hint">${b.in?'入力して Enter':multi?`${b.a.length}つ選んで「解答する」`:'選択肢を選んで「解答する」'}</span><button class="pri" id="go" disabled>解答する</button></div>`;
+  document.querySelectorAll('.opt').forEach(el=>el.onclick=()=>pick(+el.dataset.p));
+  const t=$('txt');if(t){t.oninput=()=>$('go').disabled=!t.value.trim();t.focus()}
+  $('go').onclick=()=>S.ans?next():answer();
+  board();
+}
+function pick(p){
+  if(S.ans)return;const b=S.q[S.i],multi=b.a.length>1;
+  if(multi){S.sel.has(p)?S.sel.delete(p):S.sel.add(p)}else S.sel=new Set([p]);
+  document.querySelectorAll('.opt').forEach(el=>el.classList.toggle('sel',S.sel.has(+el.dataset.p)));
+  $('go').disabled=multi?S.sel.size!==b.a.length:!S.sel.size;
+}
+function answer(){
+  const b=S.q[S.i];let ok;
+  if(b.in){const v=$('txt').value;if(!v.trim())return;ok=b.in.some(a=>norm(a)===norm(v));$('txt').disabled=true}
+  else{if($('go').disabled)return;const chosen=[...S.sel].map(p=>S.ord[p]);
+    ok=b.a.length===chosen.length&&b.a.every(k=>chosen.includes(k));
+    document.querySelectorAll('.opt').forEach(el=>{const p=+el.dataset.p,k=S.ord[p];el.disabled=true;el.classList.remove('sel');
+      if(b.a.includes(k))el.classList.add('right');else if(S.sel.has(p))el.classList.add('wrong')})}
+  S.ans=true;S.res.push({q:b,ok});
+  store.w[b.id]=ok?Math.max(0,(store.w[b.id]||0)-1):(store.w[b.id]||0)+1;save();
+  const corr=b.in?`<p class="exp">正解例：<code>${esc(b.in[0])}</code></p>`:'';
+  $('fb').innerHTML=`<div class="verdict ${ok?'ok':'ng'}"><b>${ok?'✓ 正解':'✗ 不正解'}</b>${corr}<p class="exp">${C(b.x)}</p></div>
+   <button class="link" id="repBtn">この問題の誤りを報告する</button><div id="repArea"></div>`;
+  $('repBtn').onclick=()=>openReport(b);
+  $('go').textContent=S.i+1<S.q.length?'次の問題へ':'結果を見る';$('go').disabled=false;$('go').focus();
+  $('hint').textContent=`ここまで ${S.res.filter(r=>r.ok).length} / ${S.res.length} 問正解`;
+  board();
+}
+function next(){S.i++;render()}
+function openReport(b){
+  $('repArea').innerHTML=`<div class="rep"><label class="hint" for="repTxt">どこがおかしいか（例：選択肢2も正解では？）</label><textarea id="repTxt"></textarea><div><button class="pri" id="repSave">報告を保存</button></div></div>`;
+  $('repTxt').focus();
+  $('repSave').onclick=()=>{const t=$('repTxt').value.trim();if(!t)return;
+    store.r.push({id:b.id,q:b.q,t,d:new Date().toLocaleDateString('ja-JP')});save();
+    $('repArea').innerHTML='<p class="hint">保存しました。ページ下部の「報告をコピー」からまとめてコピーできます。</p>';repBox()};
+}
+function repBox(){
+  const n=store.r.length;
+  $('repBox').innerHTML=n?`報告 ${n}件 <button class="link" id="repCopy">報告をコピー</button><button class="link" id="repClear">報告を消去</button> <span id="repMsg"></span>`:'';
+  if(!n)return;
+  $('repCopy').onclick=async()=>{const txt=store.r.map(r=>`[${r.id}] ${r.q}\n  → ${r.t}（${r.d}）`).join('\n');
+    try{await navigator.clipboard.writeText(txt);$('repMsg').textContent='コピーしました'}catch(e){$('repMsg').textContent='コピーできませんでした'}};
+  $('repClear').onclick=()=>{store.r=[];save();repBox()};
+}
+
+function result(){
+  S.done=true;const r=S.res,ok=r.filter(x=>x.ok).length,pct=Math.round(ok/r.length*100);
+  store.h.unshift({d:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),l:S.label,ok,n:r.length});
+  store.h=store.h.slice(0,10);save();
+  const by={};r.forEach(x=>{const t=x.q.s.slice(0,4);(by[t]=by[t]||[0,0])[1]++;if(x.ok)by[t][0]++});
+  const bars=Object.entries(by).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([t,[o,n]])=>{const p=Math.round(o/n*100);
+    return `<div class="bar"><span>${esc(TOPICS[t]||t)}</span><span class="t"><i style="width:${p}%;background:${p>=70?'var(--ok)':p>=50?'var(--dusk)':'var(--ng)'}"></i></span><span class="v">${p}%（${o}/${n}）</span></div>`}).join('');
+  const miss=r.filter(x=>!x.ok).map(({q:b})=>{const a=b.in?'`'+b.in[0]+'`':b.a.map(k=>b.o[k]).join(' ／ ');
+    return `<li><div class="hint">${esc(b.s)} ${esc(NAMES[b.s]||'')}</div><div>${C(b.q)}</div><div class="a">正解：${C(a)}</div></li>`}).join('');
+  const verdict=pct>=75?'合格圏です。苦手分野をつぶして安定させましょう。':pct>=65?'合格ライン付近です。間違えた問題を復習すればもう一段上がります。':'まだ合格ラインに届いていません。正解率の低い分野から復習しましょう。';
+  $('stage').innerHTML=`<div class="res"><div class="prog"><i style="width:100%"></i></div><h2>結果</h2>
+   <div class="big"><div class="rate num">${pct}<small>%</small></div><div><div class="num" style="font-size:24px">${ok} / ${r.length} 問正解</div><div class="hint">${esc(S.label)}</div></div></div>
+   <p class="exp" style="margin-bottom:18px">${verdict}</p>
+   <div class="acts" style="justify-content:flex-start;margin:0 0 8px">${miss?'<button class="pri" id="rMiss">間違えた問題だけ解き直す</button>':''}<button id="rAgain">同じ条件でもう一度</button></div>
+   <h3>分野別の正解率</h3><div class="bars">${bars}</div>
+   ${miss?`<h3>間違えた問題</h3><ul class="miss">${miss}</ul>`:'<p class="exp">全問正解です。</p>'}
+   <h3>最近の成績</h3><table class="hist"><tr><th>日時</th><th>条件</th><th class="r">正解率</th></tr>${store.h.map(h=>`<tr><td>${esc(h.d)}</td><td>${esc(h.l)}</td><td class="r">${Math.round(h.ok/h.n*100)}%（${h.ok}/${h.n}）</td></tr>`).join('')}</table></div>`;
+  const m=$('rMiss');if(m)m.onclick=()=>run(shuffle(r.filter(x=>!x.ok).map(x=>x.q)),'解き直し');
+  $('rAgain').onclick=start;board();
+}
+document.addEventListener('keydown',e=>{
+  if(!S||S.done)return;
+  const tg=e.target.tagName;
+  if(e.target.id==='txt'){if(e.key==='Enter'){e.preventDefault();S.ans?next():answer()}return}
+  if(tg==='SELECT'||tg==='TEXTAREA')return;
+  if(/^[1-5]$/.test(e.key)&&!S.ans){const b=S.q[S.i];if(b.o&&+e.key<=b.o.length)pick(+e.key-1)}
+  else if(e.key==='Enter'&&tg!=='BUTTON'){e.preventDefault();$('go').click()}
+});
+$('selExam').onchange=topicOpts;
+$('btnStart').onclick=start;
+topicOpts();repBox();
+fetch('questions.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  BANK=d;
+  $('bankInfo').textContent=` 収録 ${d.length}問（101：${d.filter(b=>b.e==='101').length}問／102：${d.filter(b=>b.e==='102').length}問）`;
+  start();
+}).catch(e=>{$('stage').innerHTML='<h2>問題データを読み込めませんでした</h2><p class="exp">ページを再読み込みしてください。</p>'});
+}
+</script>
+</body>
+</html>
