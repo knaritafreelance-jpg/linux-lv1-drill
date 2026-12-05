@@ -46,8 +46,10 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#120a16;border
   <div class="cfg">
     <label>試験<select id="selExam"><option value="all">101＋102</option><option value="101">101試験</option><option value="102">102試験</option></select></label>
     <label>分野<select id="selTopic"><option value="all">すべての分野</option></select></label>
+    <label>形式<select id="selForm"><option value="all">選択＋記述</option><option value="in">記述（入力）のみ</option><option value="sel">選択のみ</option></select></label>
     <label>出題<select id="selMode"><option value="10">ランダム10問</option><option value="20" selected>ランダム20問</option><option value="60">模試形式 60問</option><option value="all">全問</option><option value="weak">苦手問題（過去の誤答）</option></select></label>
     <button class="pri" id="btnStart">この条件で開始</button>
+    <button id="btnFocus" title="パーミッション（1.02.1）とセキュリティ（1.10）の記述問題からランダム20問">重点練習：パーミッション＋セキュリティ（記述）</button>
   </div>
 </header>
 
@@ -144,8 +146,8 @@ let store=load(),BANK=[],BY={},S=null;
 function topicOpts(){
   const ex=$('selExam').value,cur=$('selTopic').value;
   const keys=Object.keys(TOPICS).filter(k=>ex==='all'||(ex==='101'?k<'1.06':k>='1.06'));
-  $('selTopic').innerHTML='<option value="all">すべての分野</option>'+keys.map(k=>`<option value="${k}">${esc(TOPICS[k])}</option>`).join('');
-  if(keys.includes(cur))$('selTopic').value=cur;
+  $('selTopic').innerHTML='<option value="all">すべての分野</option><option value="focus">★ パーミッション＋セキュリティ</option>'+keys.map(k=>`<option value="${k}">${esc(TOPICS[k])}</option>`).join('');
+  if(keys.includes(cur)||cur==='focus')$('selTopic').value=cur;
 }
 function pickWeighted(pool,n){
   // 出題範囲の配分を保ったまま n 問を抽出（各範囲から比例して選ぶ）
@@ -159,14 +161,17 @@ function pickWeighted(pool,n){
   return shuffle(out);
 }
 function start(){
-  const ex=$('selExam').value,tp=$('selTopic').value,md=$('selMode').value;
-  let pool=BANK.filter(q=>(ex==='all'||q.e===ex)&&(tp==='all'||q.s.startsWith(tp+'.')));
+  const ex=$('selExam').value,tp=$('selTopic').value,md=$('selMode').value,fm=$('selForm').value;
+  const inTopic=q=>tp==='all'||(tp==='focus'?(q.s==='1.02.1'||q.s.startsWith('1.10.')):q.s.startsWith(tp+'.'));
+  const inForm=q=>fm==='all'||(fm==='in'?!!q.in:!q.in);
+  let pool=BANK.filter(q=>(ex==='all'||q.e===ex)&&inTopic(q)&&inForm(q));
+  if(!pool.length){S=null;$('stage').innerHTML='<h2>この条件の問題はありません</h2><p class="exp">試験・分野・形式の組み合わせを変えてください。</p>';board();return}
   if(md==='weak'){pool=pool.filter(q=>(store.w[q.id]||0)>0);
     if(!pool.length){S=null;$('stage').innerHTML='<h2>苦手問題はまだありません</h2><p class="exp">通常モードで解くと、間違えた問題がここに溜まります（正解すると減ります）。</p>';board();return}
     pool=shuffle(pool)}
   else if(md==='all')pool=shuffle(pool);
   else pool=pool.length<=+md?shuffle(pool):pickWeighted(pool,+md);
-  const lb=[$('selExam').selectedOptions[0].text,tp==='all'?'':TOPICS[tp],$('selMode').selectedOptions[0].text].filter(Boolean).join('・');
+  const lb=[$('selExam').selectedOptions[0].text,tp==='all'?'':tp==='focus'?'パーミッション＋セキュリティ':TOPICS[tp],fm==='all'?'':$('selForm').selectedOptions[0].text,$('selMode').selectedOptions[0].text].filter(Boolean).join('・');
   run(pool,lb);
 }
 function run(list,label){S={q:list,i:0,res:[],label,done:false};render()}
@@ -186,7 +191,7 @@ function render(){
   $('stage').innerHTML=`<div class="prog"><i style="width:${S.i/S.q.length*100}%"></i></div>
    <div class="meta"><span class="num" style="font-size:15px;color:var(--ink)">問 ${S.i+1} / ${S.q.length}</span><span class="tag">${b.e}試験</span><span class="tag">${esc(b.s)} ${esc(NAMES[b.s]||'')}</span>${b.in?'<span class="tag">記述</span>':multi?`<span class="tag">${b.a.length}つ選択</span>`:''}</div>
    <p class="qtext">${C(b.q)}</p>${body}<div id="fb"></div>
-   <div class="acts"><span class="hint" id="hint">${b.in?'入力して Enter':multi?`${b.a.length}つ選んで「解答する」`:'選択肢を選んで「解答する」'}</span><button class="pri" id="go" disabled>解答する</button></div>`;
+   <div class="acts"><span class="hint" id="hint">${b.in?'ファイル名・ユーザー名は問題文のとおりに入力して Enter':multi?`${b.a.length}つ選んで「解答する」`:'選択肢を選んで「解答する」'}</span><button class="pri" id="go" disabled>解答する</button></div>`;
   document.querySelectorAll('.opt').forEach(el=>el.onclick=()=>pick(+el.dataset.p));
   const t=$('txt');if(t){t.oninput=()=>$('go').disabled=!t.value.trim();t.focus()}
   $('go').onclick=()=>S.ans?next():answer();
@@ -207,7 +212,8 @@ function answer(){
       if(b.a.includes(k))el.classList.add('right');else if(S.sel.has(p))el.classList.add('wrong')})}
   S.ans=true;S.res.push({q:b,ok});
   store.w[b.id]=ok?Math.max(0,(store.w[b.id]||0)-1):(store.w[b.id]||0)+1;save();
-  const corr=b.in?`<p class="exp">正解例：<code>${esc(b.in[0])}</code></p>`:'';
+  const alt=b.in?b.in.slice(1,4).filter(a=>!/^ss -[a-z]+$/.test(a)||a==='ss -tlnp'):[];
+  const corr=b.in?`${ok?'':`<p class="exp">あなたの解答：<code>${esc($('txt').value.trim())}</code></p>`}<p class="exp">正解例：<code>${esc(b.in[0])}</code>${alt.length?`　ほかの正解：${alt.map(a=>`<code>${esc(a)}</code>`).join(' ')}`:''}</p>`:'';
   $('fb').innerHTML=`<div class="verdict ${ok?'ok':'ng'}"><b>${ok?'✓ 正解':'✗ 不正解'}</b>${corr}<p class="exp">${C(b.x)}</p></div>
    <button class="link" id="repBtn">この問題の誤りを報告する</button><div id="repArea"></div>`;
   $('repBtn').onclick=()=>openReport(b);
@@ -262,6 +268,7 @@ document.addEventListener('keydown',e=>{
 });
 $('selExam').onchange=topicOpts;
 $('btnStart').onclick=start;
+$('btnFocus').onclick=()=>{$('selExam').value='all';topicOpts();$('selTopic').value='focus';$('selForm').value='in';$('selMode').value='20';start()};
 topicOpts();repBox();
 fetch('questions.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
   BANK=d;
