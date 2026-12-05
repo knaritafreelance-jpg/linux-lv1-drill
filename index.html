@@ -182,12 +182,12 @@ function render(){
   if(S.i>=S.q.length)return result();
   const b=S.q[S.i],multi=b.a&&b.a.length>1;
   S.sel=new Set();S.ans=false;S.ord=b.o?shuffle(b.o.map((_,k)=>k)):null;
-  const body=b.in?`<input class="txt" id="txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="コマンドを入力" aria-label="解答">`
+  const body=b.in?`<input class="txt" id="txt" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="オプションを入力（例：-l）" aria-label="解答">`
     :`<div class="opts" role="group">${S.ord.map((k,p)=>`<button class="opt" data-p="${p}"><span class="k">${p+1}</span><span>${C(b.o[k])}</span></button>`).join('')}</div>`;
   $('stage').innerHTML=`<div class="prog"><i style="width:${S.i/S.q.length*100}%"></i></div>
    <div class="meta"><span class="num" style="font-size:15px;color:var(--ink)">問 ${S.i+1} / ${S.q.length}</span><span class="tag">${esc(TOPICS[b.e]||'')}</span><span class="tag">${esc(b.s)} ${esc(NAMES[b.s]||'')}</span>${b.in?'<span class="tag">記述</span>':multi?`<span class="tag">${b.a.length}つ選択</span>`:''}</div>
    <p class="qtext">${C(b.q)}</p>${body}<div id="fb"></div>
-   <div class="acts"><span class="hint" id="hint">${b.in?'ファイル名・ユーザー名は問題文のとおりに入力して Enter':multi?`${b.a.length}つ選んで「解答する」`:'選択肢を選んで「解答する」'}</span><button class="pri" id="go" disabled>解答する</button></div>`;
+   <div class="acts"><span class="hint" id="hint">${b.in?'＿＿に入るオプションだけを入力して Enter（大文字・小文字も区別）':multi?`${b.a.length}つ選んで「解答する」`:'選択肢を選んで「解答する」'}</span><button class="pri" id="go" disabled>解答する</button></div>`;
   document.querySelectorAll('.opt').forEach(el=>el.onclick=()=>pick(+el.dataset.p));
   const t=$('txt');if(t){t.oninput=()=>$('go').disabled=!t.value.trim();t.focus()}
   $('go').onclick=()=>S.ans?next():answer();
