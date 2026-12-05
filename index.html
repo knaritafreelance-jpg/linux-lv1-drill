@@ -85,6 +85,20 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#120a16;border
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
 .stats div{font-size:13px;color:var(--mut)}.stats span{display:block;font-family:"Inter Tight";font-size:24px;color:var(--ink)}
 .pass{margin-top:14px;font-size:13px;color:var(--mut)}
+.ana{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.ana h4{margin:0 0 8px;font-size:14px}
+.ana .row{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.ana .row b{font-weight:400;color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ana .row .t{grid-column:1/-1;height:6px;background:#120a16;border-radius:4px;overflow:hidden;margin-top:-2px}.ana .row .t i{display:block;height:100%;background:var(--ng)}
+.ana .row .v{text-align:right;font-family:"Inter Tight";white-space:nowrap}
+.ana button{width:100%;margin-top:10px}
+.aview h3:first-of-type{margin-top:18px}
+.atbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.atbl td,.atbl th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.atbl .r{text-align:right;font-family:"Inter Tight";white-space:nowrap}
+.atbl button{min-height:36px;padding:0 10px;font-size:13px;white-space:nowrap}
+.kpi{display:flex;flex-wrap:wrap;gap:10px 28px;margin:12px 0 6px}
+.kpi div{font-size:13px;color:var(--mut)}.kpi span{display:block;font-family:"Inter Tight";font-size:28px;color:var(--ink)}
 .dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:14px}.dots i{width:12px;height:12px;border-radius:3px;background:var(--line)}.dots i.o{background:var(--ok)}.dots i.x{background:var(--ng)}.dots i.c{outline:2px solid var(--ink)}
 </style>
 <main class="band"><div class="wrap main">
@@ -98,6 +112,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#120a16;border
       <div>残り<span id="sLeft">0</span></div>
     </div>
     <div class="dots" id="dots"></div>
+    <div class="ana" id="ana"></div>
     <p class="pass">合格の目安：正解率 約66%（スケールスコア500点／200〜800点）。本番は40問・60分。</p>
   </aside>
 </div></main>
@@ -139,7 +154,7 @@ const norm=s=>s.normalize('NFKC').trim().replace(/^sudo\s+/,'').replace(/([^\s\/
 const raw=s=>s.normalize('NFKC').trim().replace(/^sudo\s+/,'').replace(/\s+/g,' ');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const KEY='le-quiz-v1';
-const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return{h:d.h||[],w:d.w||{},r:d.r||[]}}catch(e){return{h:[],w:{},r:[]}}};
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));return{h:d.h||[],w:d.w||{},r:d.r||[],st:d.st||{}}}catch(e){return{h:[],w:{},r:[],st:{}}}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 let store=load(),BANK=[],BY={},S=null;
 
@@ -172,9 +187,10 @@ function start(){
   const lb=[tp==='all'?'全分野':TOPICS[tp],fm==='all'?'':$('selForm').selectedOptions[0].text,$('selMode').selectedOptions[0].text].filter(Boolean).join('・');
   run(pool,lb);
 }
-function run(list,label){S={q:list,i:0,res:[],label,done:false};render()}
+function run(list,label){VIEW='quiz';S={q:list,i:0,res:[],label,done:false};render()}
 
 function board(){
+  anaPanel();
   const r=S?S.res:[],ok=r.filter(x=>x.ok).length,n=r.length;
   $('rate').innerHTML=(n?Math.round(ok/n*100):'–')+'<small>%</small>';
   $('sOk').textContent=ok;$('sNg').textContent=n-ok;$('sLeft').textContent=S?S.q.length-n:0;
@@ -209,7 +225,8 @@ function answer(){
     document.querySelectorAll('.opt').forEach(el=>{const p=+el.dataset.p,k=S.ord[p];el.disabled=true;el.classList.remove('sel');
       if(b.a.includes(k))el.classList.add('right');else if(S.sel.has(p))el.classList.add('wrong')})}
   S.ans=true;S.res.push({q:b,ok});
-  store.w[b.id]=ok?Math.max(0,(store.w[b.id]||0)-1):(store.w[b.id]||0)+1;save();
+  store.w[b.id]=ok?Math.max(0,(store.w[b.id]||0)-1):(store.w[b.id]||0)+1;
+  const st=store.st[b.id]||(store.st[b.id]={n:0,x:0});st.n++;if(!ok)st.x++;save();
   const alt=b.in?b.in.slice(1,4):[];
   const corr=b.in?`${ok?'':`<p class="exp">あなたの解答：<code>${esc($('txt').value.trim())}</code></p>`}<p class="exp">正解例：<code>${esc(b.in[0])}</code>${alt.length?`　ほかの正解：${alt.map(a=>`<code>${esc(a)}</code>`).join(' ')}`:''}</p>`:'';
   $('fb').innerHTML=`<div class="verdict ${ok?'ok':'ng'}"><b>${ok?'✓ 正解':'✗ 不正解'}</b>${corr}<p class="exp">${C(b.x)}</p></div>
@@ -220,6 +237,57 @@ function answer(){
   board();
 }
 function next(){S.i++;render()}
+// ---- 不正解の分析（このブラウザに保存された全解答の記録から集計）----
+let VIEW='quiz';
+function stats(){
+  const byS={},byE={},byF={sel:[0,0],in:[0,0]};let n=0,x=0;const qs=[];
+  BANK.forEach(q=>{const t=store.st[q.id];if(!t||!t.n)return;n+=t.n;x+=t.x;
+    (byS[q.s]=byS[q.s]||[0,0]);byS[q.s][0]+=t.n;byS[q.s][1]+=t.x;
+    (byE[q.e]=byE[q.e]||[0,0]);byE[q.e][0]+=t.n;byE[q.e][1]+=t.x;
+    const f=byF[q.in?'in':'sel'];f[0]+=t.n;f[1]+=t.x;if(t.x)qs.push({q,n:t.n,x:t.x})});
+  const weak=Object.entries(byS).filter(([k,v])=>v[1]>0).map(([k,v])=>({k,n:v[0],x:v[1],r:v[1]/v[0]})).sort((a,b)=>b.r-a.r||b.x-a.x);
+  qs.sort((a,b)=>b.x-a.x||b.x/b.n-a.x/a.n);
+  return{n,x,byE,byF,weak,qs};
+}
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function anaPanel(){
+  const el=$('ana');if(!el)return;const a=stats();
+  if(!a.n){el.innerHTML='<h4>不正解の分析</h4><p class="hint" style="margin:0">解答すると、ここに苦手な範囲が表示されます。</p>';return}
+  const top=a.weak.slice(0,3);
+  el.innerHTML=`<h4>不正解の分析</h4><p class="hint" style="margin:0 0 6px">これまで ${a.n}回解答・不正解 ${a.x}回（誤答率 ${pct(a.x,a.n)}%）</p>`+
+    (top.length?'<p class="hint" style="margin:0">誤答率の高い範囲</p>'+top.map(w=>`<div class="row"><b title="${esc(w.k+' '+(NAMES[w.k]||''))}">${esc(w.k)} ${esc(NAMES[w.k]||'')}</b><span class="v">${pct(w.x,w.n)}%</span><span class="t"><i style="width:${pct(w.x,w.n)}%"></i></span></div>`).join(''):'<p class="hint">まだ不正解はありません。</p>')+
+    '<button id="btnAna">不正解の分析を詳しく見る</button>';
+  $('btnAna').onclick=showAnalysis;
+}
+function showAnalysis(){
+  VIEW='ana';const a=stats();
+  const topicRows=Object.keys(TOPICS).map(k=>{const v=a.byE[k]||[0,0];const p=pct(v[0]-v[1],v[0]);
+    return `<div class="bar"><span>${esc(TOPICS[k])}</span><span class="t"><i style="width:${v[0]?p:0}%;background:${p>=70?'var(--ok)':p>=50?'var(--dusk)':'var(--ng)'}"></i></span><span class="v">${v[0]?p+'%':'未解答'}${v[0]?`（${v[0]-v[1]}/${v[0]}）`:''}</span></div>`}).join('');
+  const weakRows=a.weak.slice(0,10).map(w=>`<tr><td>${esc(w.k)} ${esc(NAMES[w.k]||'')}</td><td class="r">${pct(w.x,w.n)}%</td><td class="r">${w.x}/${w.n}</td><td><button data-s="${esc(w.k)}">この範囲を練習</button></td></tr>`).join('');
+  const qRows=a.qs.slice(0,10).map(({q,n,x})=>{const ans=q.in?'`'+q.in[0]+'`':q.a.map(k=>q.o[k]).join(' ／ ');
+    return `<tr><td><div class="hint">${esc(q.s)} ${esc(NAMES[q.s]||'')}${q.in?'・記述':''}</div>${C(q.q)}<div class="hint" style="color:var(--ok)">正解：${C(ans)}</div></td><td class="r">${x}/${n}回</td></tr>`}).join('');
+  const fs=a.byF,sel=fs.sel,inp=fs.in;
+  $('stage').innerHTML=`<div class="aview"><h2>不正解の分析</h2>
+   <p class="hint">このブラウザに保存された、これまでのすべての解答から集計しています。</p>
+   ${a.n?`<div class="kpi"><div>解答回数<span>${a.n}</span></div><div>不正解<span>${a.x}</span></div><div>正解率<span>${pct(a.n-a.x,a.n)}%</span></div><div>選択問題の正解率<span>${sel[0]?pct(sel[0]-sel[1],sel[0])+'%':'–'}</span></div><div>記述問題の正解率<span>${inp[0]?pct(inp[0]-inp[1],inp[0])+'%':'–'}</span></div></div>
+   <div class="acts" style="justify-content:flex-start;margin:8px 0 0"><button class="pri" id="aWeak">苦手問題を解く</button><button id="aBack">問題に戻る</button><button id="aReset">分析の記録をリセット</button></div>
+   <h3>分野別の正解率</h3><div class="bars">${topicRows}</div>
+   <h3>誤答率の高い範囲</h3>${weakRows?`<table class="atbl"><tr><th>範囲</th><th class="r">誤答率</th><th class="r">不正解/解答</th><th></th></tr>${weakRows}</table>`:'<p class="exp">まだ不正解はありません。</p>'}
+   <h3>よく間違える問題</h3>${qRows?`<table class="atbl"><tr><th>問題</th><th class="r">不正解</th></tr>${qRows}</table>`:'<p class="exp">まだ不正解はありません。</p>'}`
+   :'<p class="exp">まだ解答の記録がありません。問題を解くと、ここに分析が表示されます。</p><div class="acts" style="justify-content:flex-start"><button class="pri" id="aBack">問題に戻る</button></div>'}</div>`;
+  $('aBack').onclick=backToQuiz;
+  const w=$('aWeak');if(w)w.onclick=()=>{VIEW='quiz';$('selMode').value='weak';$('selTopic').value='all';$('selForm').value='all';start()};
+  const r=$('aReset');if(r)r.onclick=()=>{if(r.dataset.c){store.st={};store.w={};save();showAnalysis();board()}else{r.dataset.c=1;r.textContent='もう一度押すとリセット'}};
+  document.querySelectorAll('.atbl button[data-s]').forEach(b=>b.onclick=()=>{VIEW='quiz';const k=b.dataset.s;run(shuffle(BANK.filter(q=>q.s===k)),k+' '+(NAMES[k]||''))});
+  $('stage').scrollIntoView({block:'start'});
+}
+function backToQuiz(){
+  VIEW='quiz';
+  if(!S)return start();
+  if(S.done)return result(true);
+  if(S.ans)S.i++;
+  render();
+}
 function openReport(b){
   $('repArea').innerHTML=`<div class="rep"><label class="hint" for="repTxt">どこがおかしいか（例：選択肢2も正解では？）</label><textarea id="repTxt"></textarea><div><button class="pri" id="repSave">報告を保存</button></div></div>`;
   $('repTxt').focus();
@@ -236,10 +304,10 @@ function repBox(){
   $('repClear').onclick=()=>{store.r=[];save();repBox()};
 }
 
-function result(){
-  S.done=true;const r=S.res,ok=r.filter(x=>x.ok).length,pct=Math.round(ok/r.length*100);
-  store.h.unshift({d:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),l:S.label,ok,n:r.length});
-  store.h=store.h.slice(0,10);save();
+function result(again){
+  VIEW='quiz';S.done=true;const r=S.res,ok=r.filter(x=>x.ok).length,pct=Math.round(ok/r.length*100);
+  if(!again){store.h.unshift({d:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}),l:S.label,ok,n:r.length});
+  store.h=store.h.slice(0,10);save();}
   const by={};r.forEach(x=>{const t=x.q.e;(by[t]=by[t]||[0,0])[1]++;if(x.ok)by[t][0]++});
   const bars=Object.entries(by).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).map(([t,[o,n]])=>{const p=Math.round(o/n*100);
     return `<div class="bar"><span>${esc(TOPICS[t]||t)}</span><span class="t"><i style="width:${p}%;background:${p>=70?'var(--ok)':p>=50?'var(--dusk)':'var(--ng)'}"></i></span><span class="v">${p}%（${o}/${n}）</span></div>`}).join('');
@@ -257,7 +325,7 @@ function result(){
   $('rAgain').onclick=start;board();
 }
 document.addEventListener('keydown',e=>{
-  if(!S||S.done)return;
+  if(!S||S.done||VIEW==='ana')return;
   const tg=e.target.tagName;
   if(e.target.id==='txt'){if(e.key==='Enter'){e.preventDefault();S.ans?next():answer()}return}
   if(tg==='SELECT'||tg==='TEXTAREA')return;
