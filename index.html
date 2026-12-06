@@ -130,6 +130,7 @@ h3{font-size:18px;margin-top:26px}
 
 <footer class="band" style="padding-top:0"><div class="wrap foot">
   <p>問題はすべてオリジナルの練習問題です（公式問題・過去問ではありません）。出題分野と問題数の配分は、LPI が公開している <a href="https://wiki.lpi.org/wiki/Linux_Essentials_Objectives_V2.0">Linux Essentials Objectives v2.0</a> の重要度に比例させています。旧版（010-160、v1.6）と共通する内容も多く含みます。</p>
+  <p id="gcNote" hidden>この公開ページでは、アクセス解析サービス GoatCounter で利用状況（表示回数や、どの問題が解かれたか・正解したか）を匿名で集計しています。Cookie は使わず、個人を特定する情報は集めません。</p>
   <p>キー操作：<code>1</code>〜<code>4</code> で選択、<code>Enter</code> で解答／次へ。成績・苦手問題・報告はこのブラウザにだけ保存されます。</p>
   <p id="repBox"></p>
 </div></footer>
@@ -166,6 +167,11 @@ function pickWeighted(pool,n){
   quota.forEach(o=>out=out.concat(shuffle(g[o.k]).slice(0,o.c)));
   return shuffle(out);
 }
+// ---- 利用状況の匿名集計（GoatCounter）：GitHub Pages の公開ページでだけ動かす ----
+const GC_ON=location.hostname==='knaritafreelance-jpg.github.io';
+if(GC_ON){const g=document.createElement('script');g.async=true;g.src='https://gc.zgo.at/count.js';
+  g.dataset.goatcounter='https://knarita.goatcounter.com/count';document.head.appendChild(g);$('gcNote').hidden=false}
+function gc(path,title){try{if(GC_ON&&window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path,title,event:true})}catch(e){}}
 function start(){
   const tp=$('selTopic').value,md=$('selMode').value,fm=$('selForm').value;
   const inForm=q=>fm==='all'||(fm==='in'?!!q.in:!q.in);
@@ -179,7 +185,7 @@ function start(){
   const lb=[tp==='all'?'全分野':TOPICS[tp],fm==='all'?'':$('selForm').selectedOptions[0].text,$('selMode').selectedOptions[0].text].filter(Boolean).join('・');
   run(pool,lb);
 }
-function run(list,label){VIEW='quiz';S={q:list,i:0,res:[],label,done:false};render()}
+function run(list,label){VIEW='quiz';S={q:list,i:0,res:[],label,done:false};gc('start-'+$('selMode').value+'-'+$('selTopic').value+'-'+$('selForm').value,'出題開始：'+label);render()}
 
 function board(){
   anaPanel();
@@ -217,6 +223,7 @@ function answer(){
     document.querySelectorAll('.opt').forEach(el=>{const p=+el.dataset.p,k=S.ord[p];el.disabled=true;el.classList.remove('sel');
       if(b.a.includes(k))el.classList.add('right');else if(S.sel.has(p))el.classList.add('wrong')})}
   S.ans=true;S.res.push({q:b,ok});
+  gc('answer-'+b.id+'-'+(ok?'ok':'ng'),(ok?'正解：':'不正解：')+b.q.slice(0,60));
   store.w[b.id]=ok?Math.max(0,(store.w[b.id]||0)-1):(store.w[b.id]||0)+1;
   const st=store.st[b.id]||(store.st[b.id]={n:0,x:0});st.n++;if(!ok)st.x++;save();
   const alt=b.in?b.in.slice(1,4):[];
